@@ -22,12 +22,12 @@ impl SourceDataProvider {
     where
         M: DataMarker<DataStruct = UnitsDisplayNames<'static>>,
     {
-        // The attributes are the unit for the short length, and the unit with `-l` or `-n`
+        // The attributes are the unit for the short length, and the unit with `/l` or `/n`
         // after it for the long or the narrow length.
         let attributes = req.id.marker_attributes.as_str();
-        let (length, unit) = if let Some(unit) = attributes.strip_suffix("-l") {
+        let (length, unit) = if let Some(unit) = attributes.strip_suffix("/l") {
             ("long", unit)
-        } else if let Some(unit) = attributes.strip_suffix("-n") {
+        } else if let Some(unit) = attributes.strip_suffix("/n") {
             ("narrow", unit)
         } else {
             ("short", attributes)
@@ -146,9 +146,9 @@ impl SourceDataProvider {
                 // The patterns of the length, and what the length adds after the unit
                 // in the attributes.
                 let (length_patterns, suffix) = match *length {
-                    "long" => (&units_format_data.long, "-l"),
+                    "long" => (&units_format_data.long, "/l"),
                     "short" => (&units_format_data.short, ""),
-                    "narrow" => (&units_format_data.narrow, "-n"),
+                    "narrow" => (&units_format_data.narrow, "/n"),
                     _ => {
                         return Err(DataErrorKind::IdentifierNotFound
                             .into_error()
@@ -187,15 +187,6 @@ impl SourceDataProvider {
                         )?
                     {
                         continue;
-                    }
-
-                    // A unit that ends like the attributes of the long or the narrow length
-                    // would be read as another unit.
-                    if unit.ends_with("-l") || unit.ends_with("-n") {
-                        return Err(DataError::custom(
-                            "The unit ends like the attributes of a length",
-                        )
-                        .with_debug_context(&unit));
                     }
 
                     data_locales.insert(DataIdentifierCow::from_owned(
@@ -269,7 +260,7 @@ fn test_basic() {
     let us_locale_long_meter: DataPayload<UnitsNamesLengthTinyV1> = provider
         .load(DataRequest {
             id: DataIdentifierBorrowed::for_marker_attributes_and_locale(
-                DataMarkerAttributes::from_str_or_panic("meter-l"),
+                DataMarkerAttributes::from_str_or_panic("meter/l"),
                 &data_locale!("en"),
             ),
             ..Default::default()
@@ -304,7 +295,7 @@ fn test_basic() {
     let ar_eg_locale: DataPayload<UnitsNamesLengthTinyV1> = provider
         .load(DataRequest {
             id: DataIdentifierBorrowed::for_marker_attributes_and_locale(
-                DataMarkerAttributes::from_str_or_panic("meter-l"),
+                DataMarkerAttributes::from_str_or_panic("meter/l"),
                 &data_locale!("ar-EG"),
             ),
             ..Default::default()
@@ -370,25 +361,25 @@ fn test_long_and_narrow_differ_from_short() {
 
     // In root, the long and the narrow patterns are aliases of the short ones.
     assert!(tiny(data_locale!("und"), "day").is_ok());
-    assert!(is_missing(tiny(data_locale!("und"), "day-l")));
-    assert!(is_missing(tiny(data_locale!("und"), "day-n")));
+    assert!(is_missing(tiny(data_locale!("und"), "day/l")));
+    assert!(is_missing(tiny(data_locale!("und"), "day/n")));
 
     // In English, the long patterns of `day` are the short ones (`{0} day`, `{0} days`),
     // and the narrow pattern is `{0}d`.
     assert!(tiny(data_locale!("en"), "day").is_ok());
-    assert!(is_missing(tiny(data_locale!("en"), "day-l")));
-    assert!(tiny(data_locale!("en"), "day-n").is_ok());
+    assert!(is_missing(tiny(data_locale!("en"), "day/l")));
+    assert!(tiny(data_locale!("en"), "day/n").is_ok());
 
     // The narrow patterns of `night` in `es-AR` are its short ones (`{0} noches`).
     // But `es`, a parent of `es-AR`, has the narrow `{0}noches`, and the formatter
     // would find it for `es-AR`. So `es-AR` keeps its narrow patterns.
-    let es_ar_narrow = heavy(data_locale!("es-AR"), "night-n").unwrap();
+    let es_ar_narrow = heavy(data_locale!("es-AR"), "night/n").unwrap();
     let es_ar_short = heavy(data_locale!("es-AR"), "night").unwrap();
-    let es_narrow = heavy(data_locale!("es"), "night-n").unwrap();
+    let es_narrow = heavy(data_locale!("es"), "night/n").unwrap();
     assert_eq!(es_ar_narrow.get(), es_ar_short.get());
     assert_ne!(es_ar_narrow.get(), es_narrow.get());
 
     // The long patterns of `night` are the short ones in `es-AR`, in `es`, and in root.
-    assert!(is_missing(heavy(data_locale!("es-AR"), "night-l")));
-    assert!(is_missing(heavy(data_locale!("es"), "night-l")));
+    assert!(is_missing(heavy(data_locale!("es-AR"), "night/l")));
+    assert!(is_missing(heavy(data_locale!("es"), "night/l")));
 }
